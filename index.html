@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<title>Kupus i farmer</title>
+<style>
+  body {
+    margin: 0;
+    background: #87CEEB;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: #228B22;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="600" height="400"></canvas>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Slike
+let tractorImg = new Image();
+tractorImg.src = "tractor.png"; // OBAVEZNO u istom folderu
+
+let cabbageImg = new Image();
+cabbageImg.src = "cabbage.png"; // OBAVEZNO u istom folderu
+
+let farmerImg = new Image();
+farmerImg.src = "Ljubisa.jpg"; // OBAVEZNO u istom folderu
+
+// Traktor
+let tractor = { x: 250, y: 300, width: 160, height: 100, speed: 5 };
+
+// Farmer na vrhu ekrana, samostalno se pomera
+let farmer = { x: 250, y: 10, width: 80, height: 120, speed: 3, direction: 1 };
+
+// Kupus
+let cabbages = [];
+let cabbageSpeed = 2;
+let shootInterval = 1000; // milisekundi izmeðu bacanja
+
+// Rezultat
+let score = 0;
+let lives = 3;
+let rightPressed = false;
+let leftPressed = false;
+
+// Kontrole igraèa za traktor
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") rightPressed = true;
+  if (e.key === "ArrowLeft") leftPressed = true;
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowRight") rightPressed = false;
+  if (e.key === "ArrowLeft") leftPressed = false;
+});
+
+// Farmer baca kupus
+function shootCabbage() {
+  cabbages.push({ x: farmer.x + farmer.width / 2 - 20, y: farmer.y + farmer.height, size: 40 });
+}
+
+// Automatsko bacanje kupusa
+setInterval(shootCabbage, shootInterval);
+
+// Crtanje elemenata
+function drawTractor() {
+  ctx.drawImage(tractorImg, tractor.x, tractor.y, tractor.width, tractor.height);
+}
+function drawCabbages() {
+  cabbages.forEach(cabbage => {
+    ctx.drawImage(cabbageImg, cabbage.x, cabbage.y, cabbage.size, cabbage.size);
+  });
+}
+function drawFarmer() {
+  ctx.drawImage(farmerImg, farmer.x, farmer.y, farmer.width, farmer.height);
+}
+function drawScore() {
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("Poeni: " + score, 10, 20);
+  ctx.fillText("Životi: " + lives, 520, 20);
+}
+
+// Glavna petlja
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawFarmer();
+  drawTractor();
+  drawCabbages();
+  drawScore();
+
+  // Pomeri traktor igraè
+  if (rightPressed && tractor.x < canvas.width - tractor.width) tractor.x += tractor.speed;
+  if (leftPressed && tractor.x > 0) tractor.x -= tractor.speed;
+
+  // Pomeri farmera automatski
+  farmer.x += farmer.speed * farmer.direction;
+  if (farmer.x <= 0 || farmer.x >= canvas.width - farmer.width) {
+    farmer.direction *= -1; // menja pravac
+  }
+
+  // Pomeri kupus i proveri sudar
+  for (let i = cabbages.length - 1; i >= 0; i--) {
+    let cabbage = cabbages[i];
+    cabbage.y += cabbageSpeed;
+
+    // Sudar sa traktorom
+    if (cabbage.y + cabbage.size > tractor.y &&
+        cabbage.x > tractor.x &&
+        cabbage.x < tractor.x + tractor.width) {
+      score++;
+      cabbages.splice(i, 1);
+      continue;
+    }
+
+    // Promašaj
+    if (cabbage.y > canvas.height) {
+      lives--;
+      cabbages.splice(i, 1);
+      if (lives <= 0) {
+        alert("Kraj igre! Osvojeni poeni: " + score);
+        document.location.reload();
+      }
+    }
+  }
+
+  requestAnimationFrame(draw);
+}
+
+// Saèekaj da se sve slike uèitaju pre starta
+let loaded = 0;
+[tractorImg, cabbageImg, farmerImg].forEach(img => {
+  img.onload = () => {
+    loaded++;
+    if (loaded === 3) {
+      draw();
+    }
+  };
+});
+</script>
+</body>
+</html>
